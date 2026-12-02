@@ -237,4 +237,23 @@ class AdminProfileAndPublicRestrictionTest extends TestCase
             $response->assertSee($pct);
         }
     }
+
+    public function test_public_storage_route_serves_existing_file_and_blocks_traversal(): void
+    {
+        $publicDir = storage_path('app/public/test-verify');
+        if (! is_dir($publicDir)) {
+            mkdir($publicDir, 0755, true);
+        }
+        $sampleFile = $publicDir . DIRECTORY_SEPARATOR . 'sample.txt';
+        file_put_contents($sampleFile, 'ok-public-storage');
+
+        try {
+            $this->get('/storage/test-verify/sample.txt')->assertStatus(200);
+            $this->get('/storage/../../.env')->assertStatus(404);
+            $this->get('/storage/non-existent-file-12345.png')->assertStatus(404);
+        } finally {
+            @unlink($sampleFile);
+            @rmdir($publicDir);
+        }
+    }
 }

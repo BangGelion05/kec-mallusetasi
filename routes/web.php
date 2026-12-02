@@ -45,6 +45,25 @@ Route::get('/pengaduan.md', [SeoController::class, 'markdownComplaints'])->name(
 
 /*
 |--------------------------------------------------------------------------
+| Public Storage Image Fallback Route (Shared Hosting / Symlink Fallback)
+|--------------------------------------------------------------------------
+*/
+Route::get('/storage/{path}', function (string $path) {
+    $baseDir = realpath(storage_path('app/public'));
+    $normalized = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($path, '/\\'));
+    $targetFile = $baseDir ? realpath($baseDir . DIRECTORY_SEPARATOR . $normalized) : false;
+
+    if (! $baseDir || ! $targetFile || ! str_starts_with($targetFile, $baseDir . DIRECTORY_SEPARATOR) || ! is_file($targetFile)) {
+        abort(404);
+    }
+
+    return response()->file($targetFile, [
+        'Cache-Control' => 'public, max-age=604800',
+    ]);
+})->where('path', '.*')->name('storage.public');
+
+/*
+|--------------------------------------------------------------------------
 | Public Routes (Portal Frontend Warga & Publik)
 |--------------------------------------------------------------------------
 | Diberi middleware prevent.admin.public agar akun Administrator tidak

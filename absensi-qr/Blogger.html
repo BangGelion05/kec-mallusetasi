@@ -1,0 +1,169 @@
+<div id="absensi-login" style="max-width:640px;margin:28px auto;padding:clamp(20px,5vw,38px);border:1px solid #dce4df;border-radius:12px;background:#f4f6f3;color:#182721;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;">
+  <p style="margin:0 0 10px;color:#17543d;font-size:14px;font-weight:700;">Layanan sekolah</p>
+  <h2 style="margin:0;font-size:clamp(26px,6vw,40px);line-height:1.1;letter-spacing:-.045em;">Absensi siswa</h2>
+  <p style="max-width:42ch;margin:12px 0 22px;color:#54645c;line-height:1.6;">Gunakan akun Google guru untuk membuat kartu QR siswa, mencatat kehadiran, dan melihat rekap harian.</p>
+  <a href="GANTI_DENGAN_URL_WEB_APP_EXEC" style="display:inline-block;padding:12px 17px;border-radius:8px;background:#17543d;color:white;font-size:15px;font-weight:700;text-decoration:none;">Masuk sebagai guru</a>
+</div>
+
+<section id="absensi-camera" aria-labelledby="absensi-camera-title" style="display:none;max-width:640px;margin:28px auto;padding:clamp(16px,4vw,26px);border:1px solid #dce4df;border-radius:12px;background:#f4f6f3;color:#182721;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;">
+  <h2 id="absensi-camera-title" style="margin:0 0 14px;font-size:26px;">Pindai kartu QR</h2>
+  <video id="absensi-video" aria-label="Pratinjau kamera" autoplay muted playsinline style="display:block;width:100%;max-height:64vh;aspect-ratio:4/3;object-fit:contain;background:#17271f;border-radius:8px;"></video>
+  <p id="absensi-camera-status" role="status" style="margin:14px 0;line-height:1.5;">Menghubungkan ke dashboard guru…</p>
+  <button id="absensi-start-camera" type="button" hidden style="margin-right:8px;padding:10px 14px;border:0;border-radius:8px;background:#17543d;color:#fff;font:inherit;cursor:pointer;">Aktifkan kamera</button>
+  <button id="absensi-close-camera" type="button" style="padding:10px 14px;border:1px solid #bdcbc3;border-radius:8px;background:#fff;color:#17543d;font:inherit;cursor:pointer;">Tutup kamera</button>
+</section>
+
+<script>
+  (() => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const nonce = params.get('absensi-camera');
+    const origin = params.get('origin');
+    const app = window.opener;
+    const appsScriptOrigin = /^https:\/\/(?:script\.google\.com|(?:[a-z0-9-]+-)?script\.googleusercontent\.com)$/;
+    if (!/^[a-f0-9]{32}$/.test(nonce || '') || !appsScriptOrigin.test(origin || '')) return;
+
+    const el = id => document.getElementById(id);
+    const video = el('absensi-video');
+    const status = el('absensi-camera-status');
+    const start = el('absensi-start-camera');
+    el('absensi-login').style.display = 'none';
+    el('absensi-camera').style.display = 'block';
+    history.replaceState(null, '', location.pathname + location.search);
+
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    let stream;
+    let frameTimer;
+    let connectionTimer;
+    let resultTimer;
+    let stopped = false;
+    let connected = false;
+    let nextId = 0;
+    let pendingId = null;
+    let lastCode = '';
+    let decoderRequest;
+
+    function stopCamera() {
+      clearTimeout(frameTimer);
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      stream = null;
+      video.srcObject = null;
+    }
+
+    function closeCamera() {
+      stopped = true;
+      clearTimeout(connectionTimer);
+      clearTimeout(resultTimer);
+      stopCamera();
+      start.hidden = true;
+      status.textContent = 'Kamera ditutup. Kembali ke tab dashboard guru.';
+    }
+
+    function loadDecoder() {
+      if (!decoderRequest) {
+        decoderRequest = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+          script.referrerPolicy = 'no-referrer';
+          script.onload = () => typeof window.jsQR === 'function' ? resolve() : reject(new Error('Pembaca QR tidak tersedia.'));
+          script.onerror = () => reject(new Error('Pembaca QR gagal dimuat. Periksa koneksi internet, lalu coba lagi.'));
+          document.head.append(script);
+        }).catch(error => { decoderRequest = null; throw error; });
+      }
+      return decoderRequest;
+    }
+
+    function allowNext(message) {
+      clearTimeout(resultTimer);
+      pendingId = null;
+      status.textContent = message;
+      start.textContent = 'Pindai berikutnya';
+      start.hidden = false;
+    }
+
+    function scanFrame() {
+      if (!stream || stopped) return;
+      if (!app || app.closed) {
+        closeCamera();
+        status.textContent = 'Dashboard guru tertutup. Buka kamera lagi dari dashboard.';
+        return;
+      }
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      if (video.readyState >= 2 && width && height) {
+        const ratio = Math.min(1, 800 / Math.max(width, height));
+        const w = Math.max(1, Math.round(width * ratio));
+        const h = Math.max(1, Math.round(height * ratio));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        context.drawImage(video, 0, 0, w, h);
+        const result = window.jsQR(context.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+        const code = result?.data;
+        if (!code) lastCode = '';
+        if (/^AS1-[a-f0-9]{26}$/.test(code || '') && code !== lastCode) {
+          lastCode = code;
+          pendingId = ++nextId;
+          status.textContent = 'QR terbaca. Menunggu hasil pencatatan…';
+          app.postMessage({ type: 'absensi-camera-code', nonce, id: pendingId, code }, origin);
+          resultTimer = setTimeout(() => allowNext('Dashboard belum merespons. Cek tab absensi sebelum memindai kembali.'), 25000);
+          return;
+        }
+      }
+      frameTimer = setTimeout(scanFrame, 130);
+    }
+
+    async function startCamera() {
+      if (!connected || stopped) return;
+      start.hidden = true;
+      status.textContent = 'Menyiapkan kamera…';
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera perlu browser yang mendukung dan halaman Blogger yang dibuka melalui HTTPS.');
+        if (!context) throw new Error('Browser ini tidak dapat membaca gambar kamera.');
+        await loadDecoder();
+        if (stopped) return;
+        if (!stream) {
+          const captured = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+          if (stopped) { captured.getTracks().forEach(track => track.stop()); return; }
+          stream = captured;
+          video.srcObject = stream;
+        }
+        await video.play();
+        if (stopped) return;
+        status.textContent = 'Arahkan kartu QR ke kamera.';
+        scanFrame();
+      } catch (error) {
+        stopCamera();
+        if (stopped) return;
+        const messages = {
+          NotAllowedError: 'Akses kamera ditolak. Izinkan kamera untuk situs Blogger ini di pengaturan browser, lalu coba lagi.',
+          NotFoundError: 'Kamera tidak ditemukan. Pastikan perangkat memiliki kamera aktif.',
+          NotReadableError: 'Kamera sedang dipakai aplikasi lain atau belum bisa diakses.'
+        };
+        status.textContent = messages[error.name] || error.message;
+        start.textContent = 'Coba aktifkan kamera';
+        start.hidden = false;
+      }
+    }
+
+    start.addEventListener('click', startCamera);
+    el('absensi-close-camera').addEventListener('click', () => { closeCamera(); window.close(); });
+    window.addEventListener('pagehide', closeCamera);
+    window.addEventListener('message', event => {
+      if (stopped || event.source !== app || event.origin !== origin || event.data?.nonce !== nonce) return;
+      if (event.data.type === 'absensi-camera-connected' && !connected) {
+        connected = true;
+        clearTimeout(connectionTimer);
+        startCamera();
+      } else if (event.data.type === 'absensi-camera-result' && pendingId !== null && event.data.id === pendingId) {
+        allowNext(event.data.message);
+      }
+    });
+    if (!app || app.closed) {
+      status.textContent = 'Buka kamera melalui tombol Buka kamera di dashboard guru.';
+      return;
+    }
+    connectionTimer = setTimeout(() => {
+      status.textContent = 'Koneksi ke dashboard gagal. Tutup tab ini dan buka kamera lagi dari dashboard.';
+    }, 10000);
+    app.postMessage({ type: 'absensi-camera-ready', nonce }, origin);
+  })();
+</script>

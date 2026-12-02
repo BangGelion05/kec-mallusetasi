@@ -1,0 +1,138 @@
+@extends('layouts.auth')
+
+@section('title', 'Verifikasi Kode OTP - Langkah 2')
+@section('container_width', 'max-w-[460px]')
+
+@section('content')
+    <!-- Header Kicker & Judul -->
+    <div class="mb-6" data-aos="fade-down" data-aos-duration="600">
+        <div class="text-[11px] font-bold text-blue-600 uppercase tracking-widest mb-2">
+            AKUN LAYANAN MASYARAKAT
+        </div>
+        <h2 class="text-3xl sm:text-[34px] font-extrabold text-slate-900 tracking-tight leading-tight">
+            Verifikasi kode OTP
+        </h2>
+        <p class="text-slate-500 text-sm mt-2 leading-relaxed">
+            Masukkan enam digit kode verifikasi yang dikirimkan ke email Anda.
+        </p>
+    </div>
+
+    <!-- Step Badge (Langkah 2 dari 3) -->
+    <div class="mb-8" data-aos="fade-down" data-aos-delay="100">
+        <span class="inline-block bg-[#E5EEFB] text-[#2563EB] text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+            LANGKAH 2 DARI 3
+        </span>
+    </div>
+
+    @if (session('success'))
+        <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+            <span>{{ session('success') }}</span>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <!-- Form Verifikasi OTP -->
+    <form 
+        action="{{ route('password.otp.verify') }}" 
+        method="POST" 
+        data-aos="fade-up"
+        data-aos-duration="700"
+        data-aos-delay="150"
+        x-data="{
+            digits: ['', '', '', '', '', ''],
+            handleInput(index, event) {
+                const val = event.target.value;
+                if (val.length > 1) {
+                    this.digits[index] = val.slice(-1);
+                }
+                if (val && index < 5) {
+                    this.$refs['otp' + (index + 1)].focus();
+                }
+            },
+            handleKeydown(index, event) {
+                if (event.key === 'Backspace' && !this.digits[index] && index > 0) {
+                    this.$refs['otp' + (index - 1)].focus();
+                }
+            },
+            handlePaste(event) {
+                event.preventDefault();
+                const pasteData = (event.clipboardData || window.clipboardData).getData('text').trim();
+                if (/^\d{6}$/.test(pasteData)) {
+                    for (let i = 0; i < 6; i++) {
+                        this.digits[i] = pasteData[i];
+                    }
+                    this.$refs.otp5.focus();
+                }
+            }
+        }"
+        class="space-y-6"
+    >
+        @csrf
+        <input type="hidden" name="email" value="{{ session('reset_email', request('email')) }}">
+        <input type="hidden" name="otp" :value="digits.join('')">
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-800 mb-3">
+                Kode Verifikasi
+            </label>
+            
+            <!-- 6 Kotak Input OTP -->
+            <div class="grid grid-cols-6 gap-2 sm:gap-3" @paste="handlePaste($event)">
+                <template x-for="(digit, index) in digits" :key="index">
+                    <input 
+                        type="text" 
+                        inputmode="numeric"
+                        maxlength="1"
+                        :x-ref="'otp' + index"
+                        x-model="digits[index]"
+                        @input="handleInput(index, $event)"
+                        @keydown="handleKeydown(index, $event)"
+                        class="w-full h-14 sm:h-16 text-center text-2xl font-bold text-slate-800 bg-white border border-blue-200 rounded-2xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 transition-all shadow-xs"
+                    >
+                </template>
+            </div>
+            
+            <p class="text-xs text-slate-400 mt-2.5">
+                Kode verifikasi berlaku dalam waktu terbatas.
+            </p>
+        </div>
+
+        <!-- Tombol Submit: Verifikasi Kode -->
+        <button 
+            type="submit" 
+            class="w-full py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/30 transition-all flex items-center justify-center gap-2"
+        >
+            <span>Verifikasi Kode</span>
+        </button>
+    </form>
+
+    <!-- Resend OTP & Change Email -->
+    <div class="text-center text-sm text-slate-500 mt-6 space-y-3">
+        <div>
+            Belum menerima kode? 
+            <form action="{{ route('password.email') }}" method="POST" class="inline">
+                @csrf
+                <input type="hidden" name="email" value="{{ session('reset_email', request('email')) }}">
+                <button type="submit" class="font-semibold text-blue-600 hover:text-blue-700 hover:underline ml-1">
+                    Kirim ulang OTP
+                </button>
+            </form>
+        </div>
+        <div>
+            <a href="{{ route('password.request') }}" class="font-semibold text-blue-600 hover:text-blue-700 hover:underline">
+                Ganti alamat email
+            </a>
+        </div>
+    </div>
+@endsection
+

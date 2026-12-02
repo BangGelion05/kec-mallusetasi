@@ -1,0 +1,107 @@
+<script>
+  // Kartu AS1 menggunakan QR Model 2, versi 2-L, mode byte, mask 0.
+  function qrMatrix(code) {
+    if (!/^AS1-[a-f0-9]{26}$/.test(code)) throw new Error('Kode kartu tidak valid.');
+    const bits = [];
+    function append(value, length) {
+      for (let bit = length - 1; bit >= 0; bit--) bits.push((value >>> bit) & 1);
+    }
+    append(4, 4);
+    append(code.length, 8);
+    for (const character of code) append(character.charCodeAt(0), 8);
+    append(0, 4);
+    for (let pad = 0; bits.length < 34 * 8; pad++) append(pad % 2 ? 0x11 : 0xec, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      data.push(bits.slice(i, i + 8).reduce((byte, bit) => (byte << 1) | bit, 0));
+    }
+    for (const byte of qrParity(data, 10)) append(byte, 8);
+
+    const size = 25;
+    const matrix = Array.from({ length: size }, () => Array(size).fill(null));
+    function square(centerX, centerY, radius, lightRing) {
+      for (let y = -radius; y <= radius; y++) {
+        for (let x = -radius; x <= radius; x++) {
+          const distance = Math.max(Math.abs(x), Math.abs(y));
+          if (matrix[centerY + y] && centerX + x >= 0 && centerX + x < size) {
+            matrix[centerY + y][centerX + x] = distance !== lightRing && distance !== 4;
+          }
+        }
+      }
+    }
+    square(3, 3, 4, 2);
+    square(size - 4, 3, 4, 2);
+    square(3, size - 4, 4, 2);
+    square(18, 18, 2, 1);
+    for (let i = 8; i < size - 8; i++) {
+      matrix[6][i] = i % 2 === 0;
+      matrix[i][6] = i % 2 === 0;
+    }
+
+    const format = 0x77c4;
+    for (let i = 0; i < 15; i++) {
+      const dark = Boolean((format >>> i) & 1);
+      if (i < 6) matrix[i][8] = dark;
+      else if (i < 8) matrix[i + 1][8] = dark;
+      else if (i === 8) matrix[8][7] = dark;
+      else matrix[8][14 - i] = dark;
+      if (i < 8) matrix[8][size - 1 - i] = dark;
+      else matrix[size - 15 + i][8] = dark;
+    }
+    matrix[size - 8][8] = true;
+
+    let index = 0;
+    let up = true;
+    for (let right = size - 1; right > 0; right -= 2) {
+      if (right === 6) right--;
+      for (let row = 0; row < size; row++) {
+        const y = up ? size - 1 - row : row;
+        for (let x = right; x >= right - 1; x--) {
+          if (matrix[y][x] === null) matrix[y][x] = Boolean(bits[index++]) !== ((x + y) % 2 === 0);
+        }
+      }
+      up = !up;
+    }
+    return matrix;
+  }
+
+  function qrParity(data, count) {
+    function multiply(a, b) {
+      let result = 0;
+      while (b) {
+        if (b & 1) result ^= a;
+        a <<= 1;
+        if (a & 0x100) a ^= 0x11d;
+        b >>>= 1;
+      }
+      return result;
+    }
+
+    let polynomial = [1];
+    let root = 1;
+    for (let i = 0; i < count; i++) {
+      polynomial = [...polynomial, 0].map((coefficient, j) => coefficient ^ multiply(polynomial[j - 1] || 0, root));
+      root = multiply(root, 2);
+    }
+    const remainder = [...data, ...Array(count).fill(0)];
+    for (let i = 0; i < data.length; i++) {
+      const factor = remainder[i];
+      for (let j = 0; j < polynomial.length; j++) remainder[i + j] ^= multiply(polynomial[j], factor);
+    }
+    return remainder.slice(-count);
+  }
+
+  function drawQr(canvas, code) {
+    const matrix = qrMatrix(code);
+    const margin = 4;
+    const pixel = 12;
+    canvas.width = canvas.height = (matrix.length + margin * 2) * pixel;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000';
+    matrix.forEach((row, y) => row.forEach((dark, x) => {
+      if (dark) ctx.fillRect((x + margin) * pixel, (y + margin) * pixel, pixel, pixel);
+    }));
+  }
+</script>

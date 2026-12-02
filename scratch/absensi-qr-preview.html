@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <base target="_top">
+  <title>Absensi Siswa</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f6f3;
+      --white: #fff;
+      --ink: #182721;
+      --muted: #54645c;
+      --line: #dce4df;
+      --green: #17543d;
+      --pale: #e9f2ec;
+      --danger: #8b2d26;
+      --alert: #fff0ec;
+      --radius: 12px;
+      font-family: system-ui,-apple-system,'Segoe UI',sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button,input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled {
+      cursor: wait;
+      opacity: .6;
+    }
+    [hidden] { display: none; }
+    :focus-visible {
+      outline: 3px solid #418566;
+      outline-offset: 3px;
+    }
+    .wrap {
+      width: min(1120px,calc(100% - 48px));
+      margin: auto;
+    }
+    .mast {
+      background: var(--white);
+      border-bottom: 1px solid var(--line);
+    }
+    .mast .wrap {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .brand svg { color: var(--green); }
+    nav {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+    }
+    .nav,.quiet {
+      background: none;
+      color: var(--muted);
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: .9rem;
+      font-weight: 650;
+    }
+    .nav[aria-current="page"] {
+      background: var(--pale);
+      color: var(--green);
+    }
+    .nav:hover,.quiet:hover {
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .teacher-account {
+      margin-left: auto;
+      min-width: 0;
+      color: var(--muted);
+      font-size: .8rem;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .teacher-account strong {
+      display: block;
+      color: var(--ink);
+    }
+    main.wrap { padding: 37px 0 52px; }
+    .heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 23px;
+    }
+    h1,h2,p { margin: 0; }
+    h1 {
+      font-size: clamp(1.9rem,4vw,2.5rem);
+      letter-spacing: -.048em;
+      line-height: 1.12;
+    }
+    h2 {
+      font-size: 1.09rem;
+      letter-spacing: -.02em;
+    }
+    .lead,.muted {
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.55;
+    }
+    .lead { margin-top: 8px; }
+    .date-control {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: .88rem;
+      color: var(--muted);
+      font-weight: 650;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 14px;
+      margin: 0 0 21px;
+    }
+    .stat,.box {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+    .stat { padding: 15px 19px; }
+    .stat dt {
+      font-size: .83rem;
+      font-weight: 650;
+      color: var(--muted);
+    }
+    .stat dd {
+      margin: 5px 0 0;
+      font-size: 1.85rem;
+      line-height: 1.08;
+      font-weight: 720;
+      letter-spacing: -.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat:first-child dd { color: var(--green); }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(260px, .72fr) minmax(0, 1.45fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .box-head { padding: 19px 20px 16px; }
+    .box-head .muted { margin-top: 4px; }
+    .scanner-form { padding: 0 20px 20px; }
+    .stack {
+      display: grid;
+      gap: 12px;
+    }
+    .scanner-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+    .field label {
+      font-size: .85rem;
+      font-weight: 650;
+    }
+    .input {
+      min-width: 0;
+      width: 100%;
+      background: var(--white);
+      color: var(--ink);
+      border: 1px solid #bdcbc3;
+      border-radius: 8px;
+      padding: 9px 11px;
+      min-height: 42px;
+    }
+    .date-control .input { width: auto; }
+    .input::placeholder { color: #67766d; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--green);
+      color: #fff;
+      padding: 9px 13px;
+      min-height: 42px;
+      font-size: .9rem;
+      font-weight: 670;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #123f2f; }
+    .btn.secondary {
+      background: #fff;
+      border-color: #bdcbc3;
+      color: var(--green);
+    }
+    .btn.secondary:hover { background: var(--pale); }
+    .btn.small {
+      min-height: 34px;
+      padding: 5px 10px;
+      font-size: .8rem;
+    }
+    .notice {
+      margin-top: 3px;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--pale);
+      color: #164333;
+      font-size: .87rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .notice.error {
+      background: var(--alert);
+      color: var(--danger);
+    }
+    .notice.info {
+      background: var(--paper);
+      color: var(--muted);
+    }
+    #overview-alert,#students-alert { margin-bottom: 14px; }
+    .table-scroll { overflow: auto; }
+    .table-scroll.history { max-height: 480px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: .89rem;
+    }
+    th,td {
+      padding: 11px 18px;
+      border-top: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    th {
+      color: var(--muted);
+      background: #f7f9f7;
+      font-size: .77rem;
+      font-weight: 740;
+      white-space: nowrap;
+    }
+    td { overflow-wrap: anywhere; }
+    td time,.mono {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    td:last-child:has(button) { text-align: right; }
+    .student-name { font-weight: 670; }
+    .detail {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+    .status {
+      color: var(--green);
+      font-weight: 700;
+      font-size: .79rem;
+    }
+    .inactive { color: var(--muted); }
+    .empty {
+      padding: 24px 20px;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+    .table-tools {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .table-tools .input { max-width: 300px; }
+    dialog {
+      width: min(460px,calc(100% - 32px));
+      max-height: calc(100% - 24px);
+      overflow: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      padding: 0;
+      color: var(--ink);
+      background: #fff;
+    }
+    dialog::backdrop { background: #10271dc0; }
+    dialog header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dialog-body { padding: 20px; }
+    .dialog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .card {
+      background: white;
+      color: #15251d;
+      border: 1px solid #a8b6ad;
+      border-radius: 11px;
+      text-align: center;
+      padding: 15px;
+      max-width: 315px;
+      margin: 0 auto 17px;
+      overflow-wrap: anywhere;
+    }
+    .card-caption {
+      color: #385146;
+      text-transform: uppercase;
+      font-size: .71rem;
+      letter-spacing: .1em;
+      font-weight: 750;
+    }
+    .card img {
+      width: 152px;
+      height: 152px;
+      display: block;
+      margin: 5px auto;
+      image-rendering: pixelated;
+    }
+    .card strong {
+      display: block;
+      font-size: 1.12rem;
+    }
+    .card p:last-child {
+      font-size: .83rem;
+      margin-top: 4px;
+      color: #385146;
+    }
+    #print-area { display: none; }
+    @media (max-width:760px) {
+      .wrap { width: calc(100% - 30px); }
+      .grid { grid-template-columns: 1fr; }
+      .heading {
+        align-items: start;
+        flex-direction: column;
+      }
+      main.wrap { padding-top: 25px; }
+      .mast .wrap { gap: 10px; }
+      .stat { padding: 12px; }
+      .history th,.history td { padding: 10px 12px; }
+    }
+    @media (max-width:505px) {
+      .mast .wrap {
+        height: auto;
+        min-height: 60px;
+        flex-wrap: wrap;
+        gap: 0 8px;
+        padding: 9px 0;
+      }
+      .brand { flex: 1; }
+      .brand svg { width: 24px; }
+      nav {
+        order: 3;
+        flex-basis: 100%;
+        margin-top: 6px;
+      }
+      .stats { gap: 6px; }
+      .stat dt { font-size: .71rem; }
+      .stat dd { font-size: 1.55rem; }
+      .box-head,.scanner-form {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+      th,td { padding: 10px; }
+      .teacher-account { max-width: 48%; }
+    }
+    @media print {
+      @page { margin: 12mm; }
+      body { background: white; }
+      .mast,main,dialog { display: none; }
+      dialog::backdrop { display: none; }
+      #print-area { display: block; }
+      #print-area .card {
+        width: 74mm;
+        margin: 0;
+        break-inside: avoid;
+      }
+      #print-area .card img {
+        width: 39mm;
+        height: 39mm;
+      }
+      .card-caption,.card p:last-child { color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap">
+      <div class="brand">
+        <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/><rect x="14.5" y="2.5" width="7" height="7" rx="1"/><rect x="2.5" y="14.5" width="7" height="7" rx="1"/><path d="M14.5 14.5h3v3h4v4h-4m-3 0v-3m7-4h1"/></svg>
+        Absensi Siswa
+      </div>
+      <nav aria-label="Menu guru">
+        <button class="nav" id="go-overview" type="button" aria-current="page">Absensi</button>
+        <button class="nav" id="go-students" type="button">Data siswa</button>
+      </nav>
+      <p class="teacher-account"><strong>Akun guru</strong>guru@example.com</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="overview" aria-labelledby="overview-title">
+      <div class="heading">
+        <div><h1 id="overview-title">Absensi harian</h1><p class="lead" id="date-caption">Memuat rekap absensi…</p></div>
+        <div class="date-control"><label for="date">Tanggal rekap</label><input class="input" id="date" type="date"><button class="btn secondary small" id="today" type="button">Hari ini</button></div>
+      </div>
+      <p class="notice error" id="overview-alert" role="alert" hidden></p>
+      <dl class="stats">
+        <div class="stat"><dt>Hadir</dt><dd id="present">—</dd></div>
+        <div class="stat"><dt>Belum tercatat</dt><dd id="pending">—</dd></div>
+        <div class="stat"><dt>Siswa aktif saat ini</dt><dd id="total">—</dd></div>
+      </dl>
+      <div class="grid">
+        <section class="box" aria-labelledby="scan-title">
+          <div class="box-head"><h2 id="scan-title">Pindai kartu</h2><p class="muted">Absensi dicatat untuk hari ini.</p></div>
+          <form id="scan-form" class="stack scanner-form">
+            <div class="field"><label for="scan-code">Kode QR siswa</label><input class="input" id="scan-code" required maxlength="80" placeholder="Pindai atau tempel kode QR" autocomplete="off" spellcheck="false" aria-describedby="scan-help"></div>
+            <div class="scanner-actions"><button class="btn" id="scan-camera" type="button" data-camera-url="<?= cameraUrl ?>">Buka kamera</button><button class="btn secondary" type="submit">Catat dari kode</button></div>
+            <p class="muted" id="scan-help">Untuk pemindai USB, klik kolom kode sebelum memindai.</p>
+            <p class="notice" id="scan-message" role="status" hidden></p>
+          </form>
+        </section>
+        <section class="box" aria-labelledby="history-title">
+          <div class="box-head"><h2 id="history-title">Riwayat kehadiran</h2><p class="muted" id="history-caption">Memuat data…</p></div>
+          <div class="table-scroll history"><table><thead><tr><th scope="col">Jam</th><th scope="col">Siswa</th><th scope="col">Kelas</th><th scope="col">Status</th></tr></thead><tbody id="history-rows"></tbody></table></div>
+          <p class="empty" id="history-empty" hidden>Belum ada absensi pada tanggal ini.</p>
+        </section>
+      </div>
+    </section>
+
+    <section id="students" aria-labelledby="students-title" hidden>
+      <div class="heading"><div><h1 id="students-title">Data siswa</h1><p class="lead">Daftarkan siswa dan cetak kartu QR absensi.</p></div><button class="btn" id="add-student" type="button">Tambah siswa</button></div>
+      <p class="notice error" id="students-alert" role="alert" hidden></p>
+      <section class="box" aria-label="Daftar siswa">
+        <div class="box-head table-tools"><h2 id="student-count">Daftar siswa</h2><input class="input" id="student-search" type="search" aria-label="Cari siswa" placeholder="Cari nama, NIS, atau kelas"></div>
+        <div class="table-scroll"><table><thead><tr><th scope="col">NIS</th><th scope="col">Nama</th><th scope="col">Kelas</th><th scope="col">Status</th><th scope="col">Kartu QR</th></tr></thead><tbody id="student-rows"></tbody></table></div>
+        <p class="empty" id="student-empty" hidden></p>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="student-dialog" aria-labelledby="new-title">
+    <header><h2 id="new-title">Tambah siswa</h2><form method="dialog"><button class="quiet" type="submit">Tutup</button></form></header>
+    <form class="dialog-body stack" id="student-form">
+      <div class="field"><label for="nis">NIS</label><input class="input" id="nis" name="nis" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9.\-]*" title="Gunakan huruf, angka, titik, atau tanda hubung." required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contoh 00017" autofocus></div>
+      <div class="field"><label for="name">Nama lengkap</label><input class="input" id="name" name="name" maxlength="90" required autocomplete="off"></div>
+      <div class="field"><label for="grade">Kelas</label><input class="input" id="grade" name="grade" maxlength="30" required autocomplete="off" placeholder="Contoh 9A"></div>
+      <p class="notice error" id="student-form-message" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="btn" type="submit">Simpan dan buat QR</button></div>
+    </form>
+  </dialog>
+  <dialog id="card-dialog" aria-labelledby="card-title">
+    <header><h2 id="card-title">Kartu absensi</h2><form method="dialog"><button class="quiet" type="submit">Tutup</button></form></header>
+    <div class="dialog-body">
+      <div id="card-preview" class="card"><p class="card-caption">Kartu Absensi Siswa</p><img id="card-image" width="152" height="152" alt="QR absensi siswa"><strong id="card-name"></strong><p id="card-detail"></p></div>
+      <div class="dialog-actions"><a class="btn secondary" id="download-qr" download="qr.png" target="_blank" rel="noopener" href="#">Unduh QR PNG</a><button class="btn" id="print-card" type="button">Cetak kartu</button></div>
+    </div>
+  </dialog>
+  <div id="print-area" aria-hidden="true"></div>
+
+  <script>
+  // Kartu AS1 menggunakan QR Model 2, versi 2-L, mode byte, mask 0.
+  function qrMatrix(code) {
+    if (!/^AS1-[a-f0-9]{26}$/.test(code)) throw new Error('Kode kartu tidak valid.');
+    const bits = [];
+    function append(value, length) {
+      for (let bit = length - 1; bit >= 0; bit--) bits.push((value >>> bit) & 1);
+    }
+    append(4, 4);
+    append(code.length, 8);
+    for (const character of code) append(character.charCodeAt(0), 8);
+    append(0, 4);
+    for (let pad = 0; bits.length < 34 * 8; pad++) append(pad % 2 ? 0x11 : 0xec, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      data.push(bits.slice(i, i + 8).reduce((byte, bit) => (byte << 1) | bit, 0));
+    }
+    for (const byte of qrParity(data, 10)) append(byte, 8);
+
+    const size = 25;
+    const matrix = Array.from({ length: size }, () => Array(size).fill(null));
+    function square(centerX, centerY, radius, lightRing) {
+      for (let y = -radius; y <= radius; y++) {
+        for (let x = -radius; x <= radius; x++) {
+          const distance = Math.max(Math.abs(x), Math.abs(y));
+          if (matrix[centerY + y] && centerX + x >= 0 && centerX + x < size) {
+            matrix[centerY + y][centerX + x] = distance !== lightRing && distance !== 4;
+          }
+        }
+      }
+    }
+    square(3, 3, 4, 2);
+    square(size - 4, 3, 4, 2);
+    square(3, size - 4, 4, 2);
+    square(18, 18, 2, 1);
+    for (let i = 8; i < size - 8; i++) {
+      matrix[6][i] = i % 2 === 0;
+      matrix[i][6] = i % 2 === 0;
+    }
+
+    const format = 0x77c4;
+    for (let i = 0; i < 15; i++) {
+      const dark = Boolean((format >>> i) & 1);
+      if (i < 6) matrix[i][8] = dark;
+      else if (i < 8) matrix[i + 1][8] = dark;
+      else if (i === 8) matrix[8][7] = dark;
+      else matrix[8][14 - i] = dark;
+      if (i < 8) matrix[8][size - 1 - i] = dark;
+      else matrix[size - 15 + i][8] = dark;
+    }
+    matrix[size - 8][8] = true;
+
+    let index = 0;
+    let up = true;
+    for (let right = size - 1; right > 0; right -= 2) {
+      if (right === 6) right--;
+      for (let row = 0; row < size; row++) {
+        const y = up ? size - 1 - row : row;
+        for (let x = right; x >= right - 1; x--) {
+          if (matrix[y][x] === null) matrix[y][x] = Boolean(bits[index++]) !== ((x + y) % 2 === 0);
+        }
+      }
+      up = !up;
+    }
+    return matrix;
+  }
+
+  function qrParity(data, count) {
+    function multiply(a, b) {
+      let result = 0;
+      while (b) {
+        if (b & 1) result ^= a;
+        a <<= 1;
+        if (a & 0x100) a ^= 0x11d;
+        b >>>= 1;
+      }
+      return result;
+    }
+
+    let polynomial = [1];
+    let root = 1;
+    for (let i = 0; i < count; i++) {
+      polynomial = [...polynomial, 0].map((coefficient, j) => coefficient ^ multiply(polynomial[j - 1] || 0, root));
+      root = multiply(root, 2);
+    }
+    const remainder = [...data, ...Array(count).fill(0)];
+    for (let i = 0; i < data.length; i++) {
+      const factor = remainder[i];
+      for (let j = 0; j < polynomial.length; j++) remainder[i + j] ^= multiply(polynomial[j], factor);
+    }
+    return remainder.slice(-count);
+  }
+
+  function drawQr(canvas, code) {
+    const matrix = qrMatrix(code);
+    const margin = 4;
+    const pixel = 12;
+    canvas.width = canvas.height = (matrix.length + margin * 2) * pixel;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000';
+    matrix.forEach((row, y) => row.forEach((dark, x) => {
+      if (dark) ctx.fillRect((x + margin) * pixel, (y + margin) * pixel, pixel, pixel);
+    }));
+  }
+</script>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const state = { students: [], summaryRequest: 0, studentRequest: 0, camera: null, scanBusy: false };
+    const number = new Intl.NumberFormat('id-ID');
+    const dateLabel = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'UTC' });
+
+    function notice(id, message, kind = '') {
+      const element = $(id);
+      element.textContent = message;
+      element.className = `notice ${kind}`;
+      element.hidden = !message;
+    }
+
+    function rpc(action, data) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(result => {
+          if (result.ok) resolve(result.value);
+          else reject(new Error(result.message));
+        }).withFailureHandler(() => reject(new Error('Permintaan gagal. Muat ulang aplikasi dan pastikan Anda masuk dengan akun Google guru.')))
+          .request(action, data ?? null);
+      });
+    }
+
+    function showPage(page) {
+      $('overview').hidden = page !== 'overview';
+      $('students').hidden = page !== 'students';
+      for (const name of ['overview', 'students']) {
+        if (name === page) $(`go-${name}`).setAttribute('aria-current', 'page');
+        else $(`go-${name}`).removeAttribute('aria-current');
+      }
+      if (page === 'overview') loadOverview();
+      else loadStudents();
+    }
+
+    async function loadOverview(useToday = false) {
+      const sequence = ++state.summaryRequest;
+      notice('overview-alert', '');
+      try {
+        const response = await rpc('summary', useToday ? '' : $('date').value);
+        if (sequence !== state.summaryRequest) return;
+        $('date').max = response.today;
+        $('date').value = response.date;
+        $('date-caption').textContent = `${dateLabel.format(new Date(`${response.date}T00:00:00Z`))} · ${response.zone}`;
+        $('present').textContent = number.format(response.present);
+        $('pending').textContent = response.pending === null ? '—' : number.format(response.pending);
+        $('total').textContent = number.format(response.total);
+        $('history-caption').textContent = `${number.format(response.log.length)} catatan kehadiran`;
+        const rows = response.log.map(entry => {
+          const row = document.createElement('tr');
+          cell(row, entry.time, 'mono');
+          const name = cell(row, entry.name, 'student-name');
+          const detail = document.createElement('span');
+          detail.className = 'detail';
+          detail.textContent = entry.nis;
+          name.append(detail);
+          cell(row, entry.grade);
+          cell(row, entry.status, 'status');
+          return row;
+        });
+        $('history-rows').replaceChildren(...rows);
+        $('history-empty').hidden = rows.length > 0;
+      } catch (error) {
+        if (sequence === state.summaryRequest) notice('overview-alert', error.message, 'error');
+      }
+    }
+
+    function cell(row, value, className = '') {
+      const td = row.insertCell();
+      td.className = className;
+      td.textContent = value;
+      return td;
+    }
+
+    async function loadStudents() {
+      const sequence = ++state.studentRequest;
+      notice('students-alert', '');
+      try {
+        const roster = await rpc('students');
+        if (sequence !== state.studentRequest) return;
+        state.students = roster.sort((a, b) => a.name.localeCompare(b.name, 'id') || a.nis.localeCompare(b.nis, 'id'));
+        renderStudents();
+      } catch (error) {
+        if (sequence === state.studentRequest) notice('students-alert', error.message, 'error');
+      }
+    }
+
+    function renderStudents() {
+      const query = $('student-search').value.trim().toLocaleLowerCase('id');
+      const matches = state.students.filter(s => [s.name, s.nis, s.grade].some(value => value.toLocaleLowerCase('id').includes(query)));
+      $('student-count').textContent = `${number.format(matches.length)} siswa`;
+      $('student-rows').replaceChildren(...matches.map(student => {
+        const row = document.createElement('tr');
+        cell(row, student.nis, 'mono');
+        cell(row, student.name, 'student-name');
+        cell(row, student.grade);
+        cell(row, student.active ? 'Aktif' : 'Nonaktif', student.active ? 'status' : 'status inactive');
+        const actions = cell(row, student.active ? '' : '—');
+        if (student.active) {
+          const button = document.createElement('button');
+          button.className = 'btn secondary small';
+          button.type = 'button';
+          button.textContent = 'Lihat kartu';
+          button.setAttribute('aria-label', `Lihat kartu ${student.name}`);
+          button.addEventListener('click', () => openCard(student.nis, button));
+          actions.append(button);
+        }
+        return row;
+      }));
+      $('student-empty').textContent = query ? 'Tidak ada siswa yang cocok.' : 'Belum ada siswa terdaftar.';
+      $('student-empty').hidden = matches.length > 0;
+    }
+
+    async function openCard(nis, button) {
+      button.disabled = true;
+      notice('students-alert', '');
+      try {
+        showCard(await rpc('card', nis));
+      } catch (error) {
+        notice('students-alert', error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function showCard(student) {
+      const canvas = document.createElement('canvas');
+      drawQr(canvas, student.code);
+      const image = canvas.toDataURL('image/png');
+      $('card-image').src = image;
+      $('card-name').textContent = student.name;
+      $('card-detail').textContent = `NIS ${student.nis} · Kelas ${student.grade}`;
+      $('download-qr').href = image;
+      $('download-qr').download = `qr-${student.nis.replace(/[^a-zA-Z0-9.-]/g, '_')}.png`;
+      if (!$('card-dialog').open) $('card-dialog').showModal();
+    }
+
+    async function recordScan(code, fromCamera = false) {
+      if (state.scanBusy) return { ok: false, message: 'Pencatatan lain sedang berlangsung. Coba lagi.' };
+      state.scanBusy = true;
+      const submit = $('scan-form').querySelector('button[type="submit"]');
+      submit.disabled = $('scan-camera').disabled = true;
+      notice('scan-message', 'Memeriksa kartu…', 'info');
+      try {
+        const result = await rpc('scan', code);
+        const message = result.duplicate ? `Sudah tercatat pukul ${result.time}` : `Hadir tercatat pukul ${result.time}`;
+        notice('scan-message', `${result.name} · ${result.grade}. ${message}.`, result.duplicate ? 'info' : '');
+        $('scan-code').value = '';
+        loadOverview(true);
+        return { ok: true, message: result.duplicate ? 'Kartu ini sudah tercatat hari ini.' : 'Kehadiran berhasil dicatat.' };
+      } catch (error) {
+        notice('scan-message', error.message, 'error');
+        return { ok: false, message: error.message };
+      } finally {
+        state.scanBusy = false;
+        submit.disabled = $('scan-camera').disabled = false;
+        if (!fromCamera && !$('overview').hidden) {
+          $('scan-code').focus();
+          $('scan-code').select();
+        }
+      }
+    }
+
+    function openCamera() {
+      const configured = $('scan-camera').dataset.cameraUrl;
+      if (!configured) {
+        notice('scan-message', 'Di Google Sheets, buka Absensi QR → Hubungkan kamera Blogger, lalu muat ulang halaman ini.', 'error');
+        return;
+      }
+      const url = new URL(configured);
+      if (url.protocol !== 'https:') {
+        notice('scan-message', 'Alamat kamera Blogger harus menggunakan HTTPS.', 'error');
+        return;
+      }
+      if (state.camera && !state.camera.popup.closed) {
+        state.camera.popup.focus();
+        return;
+      }
+      const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      url.hash = new URLSearchParams({ 'absensi-camera': nonce, origin: location.origin }).toString();
+      const popup = window.open(url.href, '_blank');
+      if (!popup) {
+        notice('scan-message', 'Tab kamera diblokir. Izinkan pop-up untuk halaman ini, lalu klik Buka kamera lagi.', 'error');
+        return;
+      }
+      const camera = { popup, origin: url.origin, nonce, ready: false };
+      state.camera = camera;
+      notice('scan-message', 'Membuka tab kamera Blogger.', 'info');
+      window.setTimeout(() => {
+        if (state.camera !== camera || camera.ready) return;
+        if (!popup.closed) popup.close();
+        state.camera = null;
+        notice('scan-message', 'Tab kamera belum terhubung. Cek URL halaman dan pastikan kode Blogger terbaru sudah dipublikasikan.', 'error');
+      }, 12000);
+    }
+
+    window.addEventListener('message', async event => {
+      const camera = state.camera;
+      if (!camera || event.source !== camera.popup || event.origin !== camera.origin) return;
+      const data = event.data;
+      if (!data || data.nonce !== camera.nonce) return;
+      if (data.type === 'absensi-camera-ready') {
+        camera.ready = true;
+        camera.popup.postMessage({ type: 'absensi-camera-connected', nonce: camera.nonce }, camera.origin);
+        notice('scan-message', 'Kamera terhubung. Arahkan kartu QR di tab kamera.', 'info');
+        return;
+      }
+      if (!camera.ready || data.type !== 'absensi-camera-code' || !Number.isSafeInteger(data.id) || typeof data.code !== 'string' || !/^AS1-[a-f0-9]{26}$/.test(data.code)) return;
+      const result = await recordScan(data.code, true);
+      if (state.camera === camera && !camera.popup.closed) {
+        camera.popup.postMessage({ type: 'absensi-camera-result', nonce: camera.nonce, id: data.id, ...result }, camera.origin);
+      }
+    });
+    window.addEventListener('pagehide', () => state.camera?.popup.close());
+
+    $('student-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = event.submitter;
+      button.disabled = true;
+      notice('student-form-message', '');
+      let student;
+      try {
+        student = await rpc('add', Object.fromEntries(new FormData(form)));
+      } catch (error) {
+        notice('student-form-message', error.message, 'error');
+        return;
+      } finally {
+        button.disabled = false;
+      }
+      form.reset();
+      $('student-dialog').close();
+      $('student-search').value = '';
+      loadStudents();
+      try {
+        showCard(student);
+      } catch (error) {
+        notice('students-alert', 'Siswa tersimpan. Buka Lihat kartu pada daftar siswa untuk mencoba lagi.', 'error');
+      }
+    });
+
+    $('scan-form').addEventListener('submit', event => {
+      event.preventDefault();
+      recordScan($('scan-code').value);
+    });
+
+    $('go-overview').addEventListener('click', () => showPage('overview'));
+    $('go-students').addEventListener('click', () => showPage('students'));
+    $('today').addEventListener('click', () => loadOverview(true));
+    $('date').addEventListener('change', () => loadOverview());
+    $('student-search').addEventListener('input', renderStudents);
+    $('add-student').addEventListener('click', () => $('student-dialog').showModal());
+    $('scan-camera').addEventListener('click', openCamera);
+    $('print-card').addEventListener('click', () => {
+      const image = $('card-preview').cloneNode(true);
+      image.removeAttribute('id');
+      image.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      $('print-area').replaceChildren(image);
+      window.print();
+    });
+    $('card-dialog').addEventListener('close', () => {
+      $('card-image').removeAttribute('src');
+      $('download-qr').removeAttribute('href');
+      $('card-name').textContent = $('card-detail').textContent = '';
+      $('print-area').replaceChildren();
+    });
+
+    loadOverview();
+  </script>
+</body>
+</html>

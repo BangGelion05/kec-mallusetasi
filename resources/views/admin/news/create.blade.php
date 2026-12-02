@@ -1,0 +1,460 @@
+@extends('layouts.admin')
+
+@section('title', 'Tulis Berita Baru')
+@section('page_title', 'Tulis Berita / Pengumuman Baru')
+@section('page_subtitle', 'Berita / Tambah Berita')
+@section('content')
+<div class="w-full space-y-6">
+    <div data-aos="fade-right">
+        <a href="{{ route('admin.news.index') }}" class="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-blue-600 transition-colors">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Kembali ke Daftar Berita</span>
+        </a>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xs w-full" data-aos="fade-up" data-aos-duration="700">
+        
+        {{-- Header Form --}}
+        <div class="border-b border-slate-100 pb-6 mb-8">
+            <div class="text-[11px] font-extrabold text-blue-600 uppercase tracking-widest mb-1">
+                KONTEN INFORMASI PUBLIK
+            </div>
+            <h3 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Tambah Artikel Berita & Dokumentasi
+            </h3>
+            <p class="text-slate-500 text-xs sm:text-sm mt-1">
+                Lengkapi rincian berita, foto sampul &amp; foto dokumentasi (tampil sebagai slide otomatis di website), serta isi berita agar sinkron dengan portal warga.
+            </p>
+        </div>
+
+        <form 
+            action="{{ route('admin.news.store') }}" 
+            method="POST" 
+            enctype="multipart/form-data" 
+            class="space-y-8 form-loading"
+            data-loading-title="Menyimpan Berita"
+            data-loading-message="Sedang mengunggah foto dan mempublikasikan artikel berita baru..."
+            x-data="{
+                photoPreview: null,
+                previewImage(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            this.photoPreview = e.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                },
+                supportingImages: [],
+                addSupportingImage() {
+                    this.supportingImages.push({
+                        preview: null,
+                        caption: ''
+                    });
+                },
+                handleBatchSupportingImages(event) {
+                    const files = Array.from(event.target.files || []);
+                    if (!files.length) return;
+                    const startIndex = this.supportingImages.length;
+                    files.forEach((file, offset) => {
+                        const idx = startIndex + offset;
+                        this.supportingImages.push({ preview: null, caption: '' });
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            if (this.supportingImages[idx]) {
+                                this.supportingImages[idx].preview = e.target.result;
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                        this.$nextTick(() => {
+                            const input = document.getElementById('supporting-file-' + idx);
+                            if (input && typeof DataTransfer !== 'undefined') {
+                                const dt = new DataTransfer();
+                                dt.items.add(file);
+                                input.files = dt.files;
+                            }
+                        });
+                    });
+                    event.target.value = '';
+                },
+                removeSupportingImage(index) {
+                    this.supportingImages.splice(index, 1);
+                },
+                previewSupportingImage(event, index) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            this.supportingImages[index].preview = e.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                }
+            }"
+        >
+            @csrf
+
+            {{-- 1. INFORMASI UTAMA BERITA --}}
+            <div class="space-y-6">
+                <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+                    <h4 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                        <i class="fa-solid fa-newspaper text-blue-600"></i>
+                        <span>1. Informasi Utama Berita</span>
+                    </h4>
+                    <span class="text-[11px] text-slate-400 font-semibold">* Wajib diisi</span>
+                </div>
+
+                {{-- Judul Berita --}}
+                <div>
+                    <label for="title" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                        Judul Berita <span class="text-rose-500">*</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        name="title" 
+                        id="title" 
+                        value="{{ old('title') }}" 
+                        required 
+                        placeholder="Contoh: Camat Mallusetasi Resmikan Kegiatan Pelayanan Terpadu..." 
+                        class="block w-full px-4 py-3 bg-[#F8FAFD] border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
+                    >
+                </div>
+
+                {{-- Grid Kategori & Subjudul/Ringkasan --}}
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
+                    <div class="sm:col-span-5">
+                        <label for="category" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Kategori Berita <span class="text-rose-500">*</span>
+                        </label>
+                        <select 
+                            name="category" 
+                            id="category" 
+                            class="block w-full px-4 py-3 bg-[#F8FAFD] border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all cursor-pointer"
+                        >
+                            <option value="Pelayanan" {{ old('category') === 'Pelayanan' ? 'selected' : '' }}>Pelayanan</option>
+                            <option value="Pemerintahan" {{ old('category', 'Pemerintahan') === 'Pemerintahan' ? 'selected' : '' }}>Pemerintahan</option>
+                            <option value="Masyarakat" {{ old('category') === 'Masyarakat' ? 'selected' : '' }}>Masyarakat</option>
+                            <option value="Ekonomi" {{ old('category') === 'Ekonomi' ? 'selected' : '' }}>Ekonomi</option>
+                            <option value="Sosial" {{ old('category') === 'Sosial' ? 'selected' : '' }}>Sosial</option>
+                            <option value="Informasi" {{ old('category') === 'Informasi' ? 'selected' : '' }}>Informasi</option>
+                            <option value="Pengumuman" {{ old('category') === 'Pengumuman' ? 'selected' : '' }}>Pengumuman</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-7">
+                        <label for="ringkasan" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Ringkasan / Subjudul Berita
+                        </label>
+                        <input 
+                            type="text" 
+                            name="ringkasan" 
+                            id="ringkasan" 
+                            value="{{ old('ringkasan') }}" 
+                            placeholder="Ringkasan singkat yang menarik di halaman depan" 
+                            class="block w-full px-4 py-3 bg-[#F8FAFD] border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
+                        >
+                    </div>
+                </div>
+
+                {{-- Foto Sampul / Dokumentasi Gambar Utama --}}
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                            1. Foto Sampul Utama (Cover) <span class="text-rose-500">*</span>
+                        </label>
+                        <span class="text-[11px] text-slate-400 font-normal lowercase">(maks. 3MB, tampil sebagai banner dan thumbnail utama)</span>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-[#F8FAFD] border border-slate-200/80 flex flex-col sm:flex-row items-center gap-6">
+                        {{-- Live Preview Kotak --}}
+                        <div class="w-48 h-32 rounded-xl bg-slate-200 overflow-hidden border border-slate-300/80 shrink-0 shadow-xs relative flex items-center justify-center">
+                            <template x-if="photoPreview">
+                                <img :src="photoPreview" alt="Pratinjau Foto" class="w-full h-full object-cover">
+                            </template>
+                            <template x-if="!photoPreview">
+                                <div class="text-center p-3 text-slate-400">
+                                    <i class="fa-solid fa-image text-3xl mb-1 text-slate-400"></i>
+                                    <div class="text-[10px] font-bold">Pratinjau Cover</div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="space-y-2 w-full">
+                            <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Pilih Foto Sampul (Cover)</span>
+                                <input 
+                                    type="file" 
+                                    name="thumbnail" 
+                                    id="thumbnail" 
+                                    accept="image/*" 
+                                    class="hidden"
+                                    @change="previewImage($event)"
+                                >
+                            </label>
+                            <p class="text-[11px] text-slate-500">
+                                Format gambar: JPG, PNG, atau WebP. Foto sampul utama untuk kartu berita dan header artikel.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Foto Pendukung / Galeri Dokumentasi Tambahan (Bisa Lebih dari 1 Gambar) --}}
+                <div class="space-y-3 pt-3 border-t border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                                <i class="fa-solid fa-images text-blue-600"></i>
+                                <span>2. Foto Pendukung &amp; Dokumentasi Lainnya (Bisa Lebih dari 1 Gambar)</span>
+                            </label>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                Unggah foto dokumentasi tambahan untuk ditampilkan pada slider foto otomatis &amp; galeri artikel portal warga.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold transition-all cursor-pointer">
+                                <i class="fa-solid fa-images text-[10px]"></i>
+                                <span>Pilih Banyak Foto Sekaligus</span>
+                                <input 
+                                    type="file" 
+                                    accept="image/*" 
+                                    multiple 
+                                    class="hidden" 
+                                    @change="handleBatchSupportingImages($event)"
+                                >
+                            </label>
+                            <button 
+                                type="button" 
+                                @click="addSupportingImage()" 
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition-all cursor-pointer"
+                            >
+                                <i class="fa-solid fa-plus text-[10px]"></i>
+                                <span>Tambah Foto Pendukung</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Empty State jika belum ada foto pendukung --}}
+                    <div x-show="supportingImages.length === 0" class="p-6 rounded-2xl border-2 border-dashed border-slate-200 bg-[#F8FAFD] text-center space-y-2">
+                        <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-sm">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                        <div class="text-xs font-bold text-slate-700">Belum ada foto pendukung ditambahkan</div>
+                        <p class="text-[11px] text-slate-500 max-w-sm mx-auto">
+                            Klik tombol <strong>"Tambah Foto Pendukung"</strong> di atas untuk menambahkan foto momen kegiatan lainnya disertai keterangan/caption.
+                        </p>
+                    </div>
+
+                    {{-- Grid Daftar Foto Pendukung --}}
+                    <div x-show="supportingImages.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <template x-for="(item, index) in supportingImages" :key="index">
+                            <div class="p-4 rounded-2xl bg-[#F8FAFD] border border-slate-200 flex flex-col gap-3 relative group">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-image text-blue-600"></i>
+                                        <span>Foto Pendukung #<span x-text="index + 1"></span></span>
+                                    </span>
+                                    <button 
+                                        type="button" 
+                                        @click="removeSupportingImage(index)" 
+                                        class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1.5 rounded-lg text-xs transition-colors cursor-pointer"
+                                        title="Hapus foto ini"
+                                    >
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center gap-3">
+                                    {{-- Preview Box --}}
+                                    <div class="w-24 h-20 rounded-xl bg-slate-200 overflow-hidden border border-slate-300 shrink-0 flex items-center justify-center relative">
+                                        <template x-if="item.preview">
+                                            <img :src="item.preview" alt="Pratinjau" class="w-full h-full object-cover">
+                                        </template>
+                                        <template x-if="!item.preview">
+                                            <i class="fa-solid fa-camera text-slate-400 text-xl"></i>
+                                        </template>
+                                    </div>
+
+                                    <div class="space-y-1.5 flex-1">
+                                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-blue-500 text-slate-700 font-semibold text-xs shadow-2xs transition-all cursor-pointer">
+                                            <i class="fa-solid fa-upload text-[11px] text-blue-600"></i>
+                                            <span>Pilih File Foto</span>
+                                            <input 
+                                                type="file" 
+                                                :id="'supporting-file-' + index"
+                                                name="gambar_pendukung[]" 
+                                                accept="image/*" 
+                                                class="hidden" 
+                                                @change="previewSupportingImage($event, index)"
+                                            >
+                                        </label>
+                                        <div class="text-[10px] text-slate-400">JPG, PNG, WebP (maks 3MB)</div>
+                                    </div>
+                                </div>
+
+                                {{-- Input Keterangan / Caption Foto --}}
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+                                        Keterangan / Caption Foto Kegiatan
+                                    </label>
+                                    <input 
+                                        type="text" 
+                                        name="keterangan_gambar_pendukung[]" 
+                                        x-model="item.caption" 
+                                        :disabled="!item.preview"
+                                        placeholder="Contoh: Suasana penyerahan bantuan secara simbolis..." 
+                                        class="block w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-blue-100 focus:border-blue-600 transition-all placeholder:text-slate-400 disabled:bg-slate-100 disabled:text-slate-400"
+                                    >
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            {{-- 2. METADATA LIPUTAN & PELAKSANAAN --}}
+            <div class="space-y-6 pt-4 border-t border-slate-100">
+                <div class="border-b border-slate-100 pb-3">
+                    <h4 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-blue-600"></i>
+                        <span>2. Lokasi, Waktu, & Penyelenggara Kegiatan</span>
+                    </h4>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {{-- Tanggal Kegiatan --}}
+                    <div>
+                        <label for="tanggal_kegiatan" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Tanggal Kegiatan
+                        </label>
+                        <input 
+                            type="date" 
+                            name="tanggal_kegiatan" 
+                            id="tanggal_kegiatan" 
+                            value="{{ old('tanggal_kegiatan', now()->toDateString()) }}" 
+                            class="block w-full px-3.5 py-2.5 bg-[#F8FAFD] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all"
+                        >
+                    </div>
+
+                    {{-- Lokasi Kegiatan --}}
+                    <div>
+                        <label for="lokasi_kegiatan" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Lokasi Kegiatan
+                        </label>
+                        <input 
+                            type="text" 
+                            name="lokasi_kegiatan" 
+                            id="lokasi_kegiatan" 
+                            value="{{ old('lokasi_kegiatan', 'Kecamatan Mallusetasi, Kab. Barru') }}" 
+                            placeholder="Contoh: Kantor Camat, Palanro..." 
+                            class="block w-full px-3.5 py-2.5 bg-[#F8FAFD] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
+                        >
+                    </div>
+
+                    {{-- Penyelenggara --}}
+                    <div>
+                        <label for="penyelenggara" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Penyelenggara
+                        </label>
+                        <input 
+                            type="text" 
+                            name="penyelenggara" 
+                            id="penyelenggara" 
+                            value="{{ old('penyelenggara', 'Pemerintah Kecamatan Mallusetasi') }}" 
+                            placeholder="Instansi penyelenggara" 
+                            class="block w-full px-3.5 py-2.5 bg-[#F8FAFD] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
+                        >
+                    </div>
+
+                    {{-- Sumber Informasi --}}
+                    <div>
+                        <label for="sumber" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Sumber Informasi
+                        </label>
+                        <input 
+                            type="text" 
+                            name="sumber" 
+                            id="sumber" 
+                            value="{{ old('sumber', 'Berita Resmi Kecamatan') }}" 
+                            placeholder="Contoh: Berita Kecamatan, Rilis Pers..." 
+                            class="block w-full px-3.5 py-2.5 bg-[#F8FAFD] border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
+                        >
+                    </div>
+                </div>
+            </div>
+
+            {{-- 3. ISI LENGKAP ARTIKEL --}}
+            <div class="space-y-4 pt-4 border-t border-slate-100">
+                <div class="border-b border-slate-100 pb-3">
+                    <h4 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                        <i class="fa-solid fa-align-left text-blue-600"></i>
+                        <span>3. Isi Lengkap Berita</span>
+                    </h4>
+                </div>
+
+                <div>
+                    <label for="content" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                        Teks Narasi Liputan <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea 
+                        name="content" 
+                        id="content" 
+                        rows="8" 
+                        required 
+                        placeholder="Tuliskan isi berita secara lengkap di sini. Anda dapat memisahkan paragraf dengan baris baru..." 
+                        class="block w-full px-4 py-3 bg-[#F8FAFD] border border-slate-200 rounded-xl text-sm leading-relaxed text-slate-800 focus:ring-4 focus:ring-blue-100 focus:border-blue-600 focus:bg-white transition-all placeholder:text-slate-400"
+                    >{{ old('content') }}</textarea>
+                </div>
+            </div>
+
+            {{-- 4. PENGATURAN STATUS PUBLIKASI --}}
+            <div class="pt-4 border-t border-slate-100">
+                <div class="p-4 rounded-2xl bg-[#F8FAFD] border border-blue-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <input 
+                            type="checkbox" 
+                            name="is_published" 
+                            id="is_published" 
+                            value="1" 
+                            {{ old('is_published', '1') ? 'checked' : '' }} 
+                            class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600 cursor-pointer"
+                        >
+                        <div>
+                            <label for="is_published" class="text-xs font-bold text-slate-800 cursor-pointer block">
+                                Terbitkan Berita ke Portal Publik Website
+                            </label>
+                            <span class="text-[11px] text-slate-500 block">
+                                Jika tidak dicentang, berita disimpan sebagai draft dan hanya dapat dilihat oleh admin.
+                            </span>
+                        </div>
+                    </div>
+                    <span class="text-[10px] uppercase font-extrabold px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">
+                        Status Publikasi
+                    </span>
+                </div>
+            </div>
+
+            {{-- 7. TOMBOL AKSI --}}
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <a 
+                    href="{{ route('admin.news.index') }}" 
+                    class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition-all"
+                >
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Batal
+                </a>
+
+                <button 
+                    type="submit" 
+                    class="px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md shadow-blue-500/20 hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+                >
+                    <i class="fa-solid fa-floppy-disk text-xs"></i>
+                    <span>Simpan & Publikasikan Berita</span>
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+@endsection

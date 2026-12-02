@@ -1,0 +1,375 @@
+<?php
+
+namespace App\Http\Controllers\Public;
+
+use App\Http\Controllers\Controller;
+use App\Services\JwtAuthService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class AccountController extends Controller
+{
+    /**
+     * Dapatkan representasi data profil pengguna aktif atau simulasi warga
+     */
+    protected function getActiveUserData(): object
+    {
+        $auth = auth()->user();
+        if ($auth) {
+            $nama = $auth->nama ?: $auth->name ?: 'Warga Mallusetasi';
+            $words = explode(' ', trim($nama));
+            $initials = strtoupper(substr($words[0], 0, 1) . (isset($words[1]) ? substr($words[1], 0, 1) : ''));
+
+            $foto = $auth->avatar;
+            if ($foto && !str_starts_with($foto, 'http') && !str_starts_with($foto, '/')) {
+                $foto = asset('storage/' . $foto);
+            }
+
+            return (object) [
+                'nama' => $nama,
+                'username' => $auth->name ?: strtolower(str_replace(' ', '', $nama)),
+                'email' => $auth->email ?: $auth->alamat_email,
+                'no_wa' => $auth->no_wa ?: '',
+                'nik' => $auth->nik ?: ($auth->masyarakat?->nik ?: ''),
+                'desa' => $auth->desa_kelurahan ?: 'Palanro',
+                'rt' => $auth->rt ?: '001',
+                'rw' => $auth->rw ?: '001',
+                'alamat' => $auth->alamat ?: '',
+                'alamat_ktp' => $auth->alamat ? ($auth->alamat . ', Kec. Mallusetasi, Kab. Barru') : 'Kecamatan Mallusetasi, Kab. Barru',
+                'status_verifikasi' => $auth->status_verifikasi ? ucfirst(str_replace('_', ' ', $auth->status_verifikasi)) : 'Perlu Validasi',
+                'foto' => $foto,
+                'initials' => $initials ?: 'WM',
+                'pekerjaan' => $auth->pekerjaan ?: '',
+            ];
+        }
+
+        return (object) [
+            'nama' => 'Andi Mappanyompa',
+            'username' => 'andimappa',
+            'email' => 'andi.mappa@email.com',
+            'no_wa' => '082345678901',
+            'nik' => '7311021234560001',
+            'desa' => 'Palanro',
+            'rt' => '003',
+            'rw' => '001',
+            'alamat' => 'Jl. Poros Palanro No. 12, Kecamatan Mallusetasi',
+            'alamat_ktp' => 'Jl. Poros Palanro No. 12, Kel. Palanro, Kec. Mallusetasi, Kab. Barru',
+            'status_verifikasi' => 'Terverifikasi',
+            'foto' => null,
+            'initials' => 'AM',
+            'pekerjaan' => 'Wiraswasta',
+        ];
+    }
+
+    /**
+     * Profil Pribadi — Pengaturan data diri pengguna.
+     */
+    public function profile()
+    {
+        $user = $this->getActiveUserData();
+
+        return view('public.account.profile', compact('user'));
+    }
+
+    /**
+     * Memperbarui profil pribadi akun pengguna (Nama, Username, Email, No WA, Alamat, Foto Profil, dll)
+     */
+    public function updateProfile(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = auth()->user();
+        if (!$user) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Sesi login telah berakhir.'], 401);
+            }
+            return redirect()->route('login')->with('error', 'Silakan masuk terlebih dahulu.');
+        }
+
+        $userId = $user->id_user ?? $user->id;
+        $keyName = $user->getKeyName();
+
+        $validated = $request->validate([
+            'nama' => ['required', 'string', 'max:150'],
+            'username' => ['nullable', 'string', 'max:150'],
+            'email' => [
+                'required',
+                'email',
+                'max:100',
+                Rule::unique('users', 'email')->ignore($userId, $keyName),
+            ],
+            'no_wa' => ['nullable', 'string', 'max:25'],
+            'pekerjaan' => ['nullable', 'string', 'max:100'],
+            'desa' => ['nullable', 'string', 'max:100'],
+            'rt' => ['nullable', 'string', 'max:10'],
+            'rw' => ['nullable', 'string', 'max:10'],
+            'alamat' => ['nullable', 'string', 'max:500'],
+            'nik' => ['nullable', 'string', 'digits:16'],
+            'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'delete_foto' => ['nullable', 'in:0,1'],
+        ], [
+            'nama.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Alamat email sudah digunakan oleh pengguna lain.',
+            'nik.digits' => 'NIK harus berjumlah 16 digit angka.',
+            'foto.image' => 'Berkas harus berupa gambar.',
+            'foto.mimes' => 'Format foto harus berupa JPG, PNG, atau WebP.',
+            'foto.max' => 'Ukuran foto maksimal adalah 2MB.',
+        ]);
+
+        // 1. Kelola upload atau hapus foto profil
+        if ($request->hasFile('foto')) {
+            if ($user->avatar && str_starts_with($user->avatar, '/storage/')) {
+                $oldRelPath = str_replace('/storage/', '', $user->avatar);
+                Storage::disk('public')->delete($oldRelPath);
+            }
+            $path = $request->file('foto')->store('avatars', 'public');
+            $user->avatar = '/storage/' . $path;
+        } elseif ($request->input('delete_foto') === '1') {
+            if ($user->avatar && str_starts_with($user->avatar, '/storage/')) {
+                $oldRelPath = str_replace('/storage/', '', $user->avatar);
+                Storage::disk('public')->delete($oldRelPath);
+            }
+            $user->avatar = null;
+        }
+
+        // 2. Perbarui data User
+        $user->nama = $validated['nama'];
+        $user->name = !empty($validated['username']) ? $validated['username'] : $validated['nama'];
+        $user->email = $validated['email'];
+        $user->alamat_email = $validated['email'];
+        $user->no_wa = $validated['no_wa'] ?? null;
+        $user->pekerjaan = $validated['pekerjaan'] ?? null;
+        $user->desa_kelurahan = $validated['desa'] ?? null;
+        $user->rt = $validated['rt'] ?? null;
+        $user->rw = $validated['rw'] ?? null;
+        $user->alamat = $validated['alamat'] ?? null;
+        $user->save();
+
+        // 3. Simpan NIK pada tabel masyarakat jika diinputkan dan belum terverifikasi
+        if (!empty($validated['nik'])) {
+            if ($user->masyarakat) {
+                if (empty($user->masyarakat->nik) || $user->masyarakat->status_verifikasi !== 'terverifikasi') {
+                    $user->masyarakat->update(['nik' => $validated['nik']]);
+                }
+            } else {
+                $user->masyarakat()->create([
+                    'nik' => $validated['nik'],
+                    'status_verifikasi' => 'perlu_validasi',
+                ]);
+            }
+        }
+
+        // 4. Terbitkan token JWT baru dengan klaim profil terbaru dan perbarui cookie
+        $jwtAuthService = app(JwtAuthService::class);
+        $newToken = $jwtAuthService->generateToken($user);
+        $cookie = $jwtAuthService->makeCookie($newToken);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Profil Anda berhasil diperbarui.',
+                'user' => $user->fresh(),
+                'token' => $newToken,
+            ])->withCookie($cookie);
+        }
+
+        return redirect()
+            ->route('account.profile')
+            ->with('success', 'Perubahan profil berhasil disimpan.')
+            ->withCookie($cookie);
+    }
+
+    /**
+     * Identitas & KTP — Upload dan verifikasi KTP.
+     */
+    public function identity()
+    {
+        $user = $this->getActiveUserData();
+
+        return view('public.account.identity', compact('user'));
+    }
+
+    /**
+     * Ubah Kata Sandi — Form ganti password.
+     */
+    public function password()
+    {
+        $user = $this->getActiveUserData();
+
+        return view('public.account.password', compact('user'));
+    }
+
+    /**
+     * Notifikasi — Toggle pengaturan notifikasi.
+     */
+    public function notifications()
+    {
+        $user = $this->getActiveUserData();
+
+        $notifications = (object) [
+            'status_pengajuan' => true,
+            'status_pengaduan' => true,
+            'informasi_layanan' => true,
+            'notifikasi_email' => false,
+            'notifikasi_whatsapp' => false,
+        ];
+
+        return view('public.account.notifications', compact('user', 'notifications'));
+    }
+
+    /**
+     * Privasi & Keamanan — Pengaturan privasi dan keamanan akun.
+     */
+    public function privacy()
+    {
+        $user = $this->getActiveUserData();
+
+        return view('public.account.privacy', compact('user'));
+    }
+
+    /**
+     * Riwayat Aktivitas — Log aktivitas pengguna.
+     */
+    public function activity()
+    {
+        $user = $this->getActiveUserData();
+
+        $activities = [
+            (object) [
+                'aksi' => 'Login ke Portal Layanan',
+                'detail' => 'Berhasil masuk melalui peramban Chrome di Windows (IP: 180.244.120.45)',
+                'waktu' => '2 jam yang lalu',
+                'tanggal' => '31 Okt 2026, 14:20 WITA',
+                'icon' => 'fa-right-to-bracket',
+                'badge_color' => 'blue',
+            ],
+            (object) [
+                'aksi' => 'Pengajuan Surat Rekomendasi Nikah',
+                'detail' => 'Nomor berkas SUR-2026-001 berhasil dikirim dan diverifikasi awal oleh staf kecamatan',
+                'waktu' => '1 hari yang lalu',
+                'tanggal' => '30 Okt 2026, 09:15 WITA',
+                'icon' => 'fa-file-signature',
+                'badge_color' => 'emerald',
+            ],
+            (object) [
+                'aksi' => 'Pembaruan Profil Kependudukan',
+                'detail' => 'Mengubah nomor WhatsApp kontak dan nomor rukun tetangga (RT 003)',
+                'waktu' => '3 hari yang lalu',
+                'tanggal' => '28 Okt 2026, 16:40 WITA',
+                'icon' => 'fa-user-pen',
+                'badge_color' => 'amber',
+            ],
+            (object) [
+                'aksi' => 'Penggantian Kata Sandi Akun',
+                'detail' => 'Kata sandi berhasil diperbarui dengan otentikasi verifikasi kode OTP',
+                'waktu' => '1 minggu yang lalu',
+                'tanggal' => '24 Okt 2026, 11:05 WITA',
+                'icon' => 'fa-key',
+                'badge_color' => 'rose',
+            ],
+            (object) [
+                'aksi' => 'Pengiriman Aspirasi & Pengaduan Warga',
+                'detail' => 'Mengirim laporan perbaikan lampu jalan poros Palanro dengan ID ADU-2026-001',
+                'waktu' => '2 minggu yang lalu',
+                'tanggal' => '17 Okt 2026, 19:30 WITA',
+                'icon' => 'fa-bullhorn',
+                'badge_color' => 'indigo',
+            ],
+        ];
+
+        return view('public.account.activity', compact('user', 'activities'));
+    }
+
+    /**
+     * Riwayat — Riwayat pengajuan surat dan pengaduan asli dari database.
+     */
+    public function history(Request $request)
+    {
+        $user = auth()->user() ?? $this->getActiveUserData();
+        $userId = $user->id_user ?? ($user->id ?? null);
+        $userNik = $user->nik ?? null;
+        $userPhone = $user->no_wa ?? null;
+
+        $search = trim((string) $request->input('q', ''));
+        $slugSearch = str_replace(' ', '_', strtolower($search));
+        $filterType = $request->input('type', 'all');
+        $filterStatus = $request->input('status', 'all');
+
+        // Ambil permohonan surat riil dari database milik pengguna yang masuk
+        $lettersQuery = \App\Models\LetterRequest::with('village')
+            ->where(function ($q) use ($userId, $userNik) {
+                if ($userId) {
+                    $q->where('user_id', $userId);
+                }
+                if ($userNik) {
+                    $q->orWhere('nik', $userNik);
+                }
+            });
+
+        if ($filterType === 'complaints') {
+            $lettersQuery->whereRaw('1 = 0');
+        } else {
+            if ($filterStatus !== 'all') {
+                $lettersQuery->where('status', $filterStatus);
+            }
+            if ($search !== '') {
+                $lettersQuery->where(function ($q) use ($search, $slugSearch) {
+                    $q->where('tracking_code', 'like', "%{$search}%")
+                        ->orWhere('service_type', 'like', "%{$slugSearch}%")
+                        ->orWhere('purpose_description', 'like', "%{$search}%")
+                        ->orWhere('sub_type_note', 'like', "%{$search}%")
+                        ->orWhere('letter_number', 'like', "%{$search}%")
+                        ->orWhereHas('village', function ($vq) use ($search) {
+                            $vq->where('name', 'like', "%{$search}%");
+                        });
+                });
+            }
+        }
+
+        $letters = $lettersQuery
+            ->latest('created_at')
+            ->paginate(5, ['*'], 'letters_page')
+            ->withQueryString();
+
+        // Ambil riwayat pengaduan masyarakat riil dari database
+        $complaintsQuery = \App\Models\Complaint::with('village')
+            ->where(function ($q) use ($userId, $userPhone) {
+                if ($userId) {
+                    $q->where('user_id', $userId);
+                }
+                if ($userPhone) {
+                    $q->orWhere('phone', $userPhone);
+                }
+            });
+
+        if ($filterType === 'letters') {
+            $complaintsQuery->whereRaw('1 = 0');
+        } else {
+            if ($filterStatus !== 'all') {
+                $complaintsQuery->where('status', $filterStatus);
+            }
+            if ($search !== '') {
+                $complaintsQuery->where(function ($q) use ($search) {
+                    $q->where('ticket_number', 'like', "%{$search}%")
+                        ->orWhere('category', 'like', "%{$search}%")
+                        ->orWhere('review_content', 'like', "%{$search}%")
+                        ->orWhere('location', 'like', "%{$search}%")
+                        ->orWhereHas('village', function ($vq) use ($search) {
+                            $vq->where('name', 'like', "%{$search}%");
+                        });
+                });
+            }
+        }
+
+        $complaints = $complaintsQuery
+            ->latest('created_at')
+            ->paginate(5, ['*'], 'complaints_page')
+            ->withQueryString();
+
+        return view('public.account.history', compact('user', 'letters', 'complaints'));
+    }
+}
+

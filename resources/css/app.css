@@ -1,0 +1,213 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================ */
+/* EFEK SMOKY & KABUT BERGERAK (HERO CINEMATIC SMOKE EFFECT)     */
+/* ============================================================ */
+@keyframes hero-smoke-float-1 {
+    0% {
+        transform: translate3d(-3%, 0, 0) scale(1) rotate(0deg);
+        opacity: 0.45;
+    }
+    50% {
+        transform: translate3d(5%, -14px, 0) scale(1.08) rotate(1.2deg);
+        opacity: 0.68;
+    }
+    100% {
+        transform: translate3d(-3%, 0, 0) scale(1) rotate(0deg);
+        opacity: 0.45;
+    }
+}
+
+@keyframes hero-smoke-float-2 {
+    0% {
+        transform: translate3d(6%, 0, 0) scale(1.05) rotate(0deg);
+        opacity: 0.40;
+    }
+    50% {
+        transform: translate3d(-5%, 10px, 0) scale(0.96) rotate(-1.5deg);
+        opacity: 0.62;
+    }
+    100% {
+        transform: translate3d(6%, 0, 0) scale(1.05) rotate(0deg);
+        opacity: 0.40;
+    }
+}
+
+@keyframes hero-smoke-puff {
+    0%, 100% {
+        transform: scale(1) translateY(0);
+        opacity: 0.35;
+    }
+    50% {
+        transform: scale(1.14) translateY(-18px);
+        opacity: 0.58;
+    }
+}
+
+.hero-smoky-layer-1 {
+    animation: hero-smoke-float-1 22s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+.hero-smoky-layer-2 {
+    animation: hero-smoke-float-2 17s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+.hero-smoky-puff {
+    animation: hero-smoke-puff 13s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+.hero-slide-bg {
+    transition: opacity 1200ms cubic-bezier(0.4, 0, 0.2, 1), transform 8000ms ease-out;
+    will-change: opacity, transform;
+}
+
+@keyframes home-hero-photo-enter {
+    from {
+        transform: translateX(calc(100% * var(--hero-slide-direction)));
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+@keyframes home-hero-photo-leave {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(calc(-100% * var(--hero-slide-direction)));
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-hero-photo-enter,
+    .home-hero-photo-leave {
+        animation-duration: var(--hero-slide-duration);
+        animation-timing-function: ease-in-out;
+        animation-fill-mode: both;
+    }
+
+    .home-hero-photo-enter {
+        animation-name: home-hero-photo-enter;
+    }
+
+    .home-hero-photo-leave {
+        animation-name: home-hero-photo-leave;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-hero-photo-leave {
+        visibility: hidden;
+    }
+    .hero-smoky-layer-1,
+    .hero-smoky-layer-2,
+    .hero-smoky-puff,
+    .hero-slide-bg {
+        animation: none !important;
+        transition: opacity 300ms ease !important;
+        transform: none !important;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* Global Word Wrap & Overflow Protection for long text */
+p, blockquote, .break-words, [class*="break-words"] {
+    overflow-wrap: break-word;
+    word-break: normal;
+}
+.break-all {
+    word-break: break-all;
+}
+
+.whitespace-nowrap,
+th.whitespace-nowrap,
+td.whitespace-nowrap,
+span.whitespace-nowrap,
+.badge {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+}
+
+/* Flex & Grid child overflow safety so cards and columns don't overflow */
+.card, 
+[class*="rounded-2xl"], 
+[class*="rounded-3xl"], 
+[class*="rounded-xl"],
+[class*="col-span-"] {
+    min-width: 0;
+}
+
+/* ============================================================ */
+/* TEMA KURSOR RESMI KEDINASAN (KANTOR KECAMATAN MALLUSETASI)   */
+/* Warna: Deep Navy #0B2247, Barru Gold #F59E0B, White Stroke   */
+/* ============================================================ */
+
+/* 1. Kursor Standar Kedinasan (Panah Eksekutif Pemerintah) */
+html, 
+body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 2L19 12L12 13.5L15.5 21L12.5 22.5L9 15L4 19V2Z' fill='rgba(0,0,0,0.25)'/%3E%3Cpath d='M3 1L18 11L11 12.5L14.5 20L11.5 21.5L8 14L3 18V1Z' fill='%230B2247' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M5.5 4.5L13 9.5L9.5 10.2L5.5 4.5Z' fill='%23F59E0B'/%3E%3C/svg%3E") 3 1, auto;
+}
+
+/* 2. Kursor Pointer (Tombol, Tautan, Menu, Interaksi) */
+a, 
+button, 
+[role="button"], 
+input[type="submit"], 
+input[type="button"], 
+input[type="reset"], 
+label[for], 
+select, 
+summary, 
+.cursor-pointer,
+[class*="cursor-pointer"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M8.5 2.5C7.7 2.5 7 3.2 7 4V12.5L5.7 11.2C5.1 10.6 4.2 10.6 3.6 11.2C3 11.8 3 12.7 3.6 13.3L8.2 17.9C9.7 19.4 11.7 20.3 13.8 20.3H16C19.3 20.3 22 17.6 22 14.3V9.5C22 8.7 21.3 8 20.5 8C20.3 8 20 8.1 19.8 8.2C19.5 7.5 18.8 7 18 7C17.7 7 17.4 7.1 17.2 7.2C16.9 6.5 16.2 6 15.4 6C15.1 6 14.8 6.1 14.5 6.2V4C14.5 3.2 13.8 2.5 13 2.5C12.7 2.5 12.4 2.6 12.2 2.7C11.9 2.6 11.5 2.5 11.2 2.5H8.5Z' fill='rgba(0,0,0,0.2)'/%3E%3Cpath d='M7.5 1.5C6.7 1.5 6 2.2 6 3V11.5L4.7 10.2C4.1 9.6 3.2 9.6 2.6 10.2C2 10.8 2 11.7 2.6 12.3L7.2 16.9C8.7 18.4 10.7 19.3 12.8 19.3H15C18.3 19.3 21 16.6 21 13.3V8.5C21 7.7 20.3 7 19.5 7C19.3 7 19 7.1 18.8 7.2C18.5 6.5 17.8 6 17 6C16.7 6 16.4 6.1 16.2 6.2C15.9 5.5 15.2 5 14.4 5C14.1 5 13.8 5.1 13.5 5.2V3C13.5 2.2 12.8 1.5 12 1.5C11.6 1.5 11.3 1.6 11 1.8C10.7 1.6 10.4 1.5 10 1.5H7.5Z' fill='%230B2247' stroke='%23FFFFFF' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M8 17H16C17.1 17 18 17.9 18 19V19.3H7V18C7 17.4 7.4 17 8 17Z' fill='%23F59E0B'/%3E%3C/svg%3E") 6 2, pointer !important;
+}
+
+/* 3. Kursor Formulir & Teks Input */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+input[type="date"],
+textarea,
+[contenteditable="true"],
+.cursor-text {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M8 4H16M12 4V20M8 20H16' stroke='%230B2247' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M7 4H17M12 4V20M7 20H17' stroke='%23FFFFFF' stroke-width='0.75' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23F59E0B'/%3E%3C/svg%3E") 12 12, text !important;
+}
+
+/* 4. Kursor Pena Tanda Tangan Digital / Canvas TTE */
+#simalluSignatureCanvas,
+.signature-pad-canvas,
+.cursor-crosshair,
+[data-signature-pad] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28' fill='none'%3E%3Cpath d='M3 25L8.5 19.5L6.5 17.5L3 25Z' fill='%23D97706'/%3E%3Cpath d='M6.5 17.5L8.5 19.5L16 12L14 10L6.5 17.5Z' fill='%23F59E0B' stroke='%23FFFFFF' stroke-width='0.8'/%3E%3Cpath d='M14 10L16 12L24 4L22 2L14 10Z' fill='%230B2247' stroke='%23FFFFFF' stroke-width='0.8'/%3E%3Cpath d='M3 25L10 18' stroke='%230B2247' stroke-width='1.2' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='18' r='1.2' fill='%230B2247'/%3E%3C/svg%3E") 3 25, crosshair !important;
+}
+
+/* 5. Kursor Disabled / Tidak Diizinkan */
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+.cursor-not-allowed,
+[aria-disabled="true"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='12' cy='12' r='9' fill='%230B2247' stroke='%23FFFFFF' stroke-width='1.5'/%3E%3Cline x1='6' y1='6' x2='18' y2='18' stroke='%23EF4444' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, not-allowed !important;
+}
+
+/* 6. Kursor Bantuan / Informasi Tooltip */
+.cursor-help,
+[title]:not(button):not(a):not(input) {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M3 1L18 11L11 12.5L14.5 20L11.5 21.5L8 14L3 18V1Z' fill='%230B2247' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='18' cy='18' r='5' fill='%23F59E0B' stroke='%23FFFFFF' stroke-width='1'/%3E%3Ctext x='18' y='21' font-size='8' font-weight='bold' text-anchor='middle' fill='%230B2247' font-family='sans-serif'%3E?%3C/text%3E%3C/svg%3E") 3 1, help !important;
+}
